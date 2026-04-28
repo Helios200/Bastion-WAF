@@ -178,7 +178,7 @@ class WAFTester:
             start_time = datetime.now()
             response = self.client.get(
                 target_url,
-                params={"q": payload},
+                params={"id": payload},
             )
             end_time = datetime.now()
             
@@ -192,9 +192,9 @@ class WAFTester:
     def run_all_tests(self) -> None:
         """Run tests against all targets."""
         targets = [
-            ("Unprotected App", "http://localhost:3000"),
-            ("ModSecurity WAF", "http://localhost:8081"),
-            ("Custom WAF", "http://localhost:8082"),
+            ("Unprotected App", "http://localhost:3000/vulnerabilities/sqli/"),
+            ("ModSecurity WAF", "http://localhost:8081/vulnerabilities/sqli/"),
+            ("Custom WAF", "http://localhost:8082/vulnerabilities/sqli/"),
         ]
         
         all_results = []

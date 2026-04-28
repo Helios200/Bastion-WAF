@@ -164,19 +164,19 @@ http://localhost:3000
 ```
 
 **Verification**:
-- [ ] OWASP Juice Shop homepage loads
-- [ ] Can see product catalog
+- [ ] DVWA login page loads
+- [ ] See login form
 - [ ] Navigation works
-- [ ] Looks like e-commerce site
+- [ ] Looks like vulnerable application
 
 **Step 2**: Test SQL Injection on unprotected app:
 
 ```bash
-curl "http://localhost:3000/rest/products/search?q=' OR '1'='1"
+curl "http://localhost:3000/vulnerabilities/sqli/?id=' OR '1'='1"
 ```
 
 **Expected Response**: 
-- [ ] Returns JSON with all products
+- [ ] Returns HTML/data with results
 - [ ] SQL injection worked (returns data without filtering)
 - [ ] HTTP 200 OK
 
@@ -185,7 +185,7 @@ curl "http://localhost:3000/rest/products/search?q=' OR '1'='1"
 **Test 2a**: SQL Injection attack (should be blocked):
 
 ```bash
-curl "http://localhost:8081/rest/products/search?q=' OR '1'='1"
+curl "http://localhost:8081/vulnerabilities/sqli/?id=' OR '1'='1"
 ```
 
 **Expected Response**:
@@ -196,12 +196,12 @@ curl "http://localhost:8081/rest/products/search?q=' OR '1'='1"
 **Test 2b**: Normal request (should be allowed):
 
 ```bash
-curl "http://localhost:8081/rest/products/search?q=apple"
+curl "http://localhost:8081/vulnerabilities/sqli/?id=1"
 ```
 
 **Expected Response**:
 - [ ] HTTP 200 OK
-- [ ] Returns search results for "apple"
+- [ ] Returns DVWA content
 - [ ] Works normally
 
 ### Test 3: Test Custom WAF
@@ -209,7 +209,7 @@ curl "http://localhost:8081/rest/products/search?q=apple"
 **Test 3a**: SQL Injection attack (should be blocked):
 
 ```bash
-curl "http://localhost:8082/rest/products/search?q=' OR '1'='1"
+curl "http://localhost:8082/vulnerabilities/sqli/?id=' OR '1'='1"
 ```
 
 **Expected Response**:
@@ -221,7 +221,7 @@ curl "http://localhost:8082/rest/products/search?q=' OR '1'='1"
 **Test 3b**: XSS attack (should be blocked):
 
 ```bash
-curl "http://localhost:8082/api/Complaints?msg=<script>alert(1)</script>"
+curl "http://localhost:8082/vulnerabilities/xss_r/?name=<script>alert(1)</script>"
 ```
 
 **Expected Response**:
@@ -232,12 +232,12 @@ curl "http://localhost:8082/api/Complaints?msg=<script>alert(1)</script>"
 **Test 3c**: Normal request (should be allowed):
 
 ```bash
-curl "http://localhost:8082/rest/products/search?q=juice"
+curl "http://localhost:8082/vulnerabilities/sqli/?id=1"
 ```
 
 **Expected Response**:
 - [ ] HTTP 200 OK
-- [ ] Search results returned
+- [ ] Content returned
 - [ ] Works normally
 
 ### Test 4: View Custom WAF Metrics
@@ -326,19 +326,19 @@ python attack_script.py
 WAF Testing Script
 ==================
 
-Testing Juice Shop (Unprotected) at http://localhost:3000
+Testing DVWA (Unprotected) at http://localhost:3000/vulnerabilities/sqli/
 Testing Payload 1/40: ' OR '1'='1 ... [200]
 Testing Payload 2/40: UNION SELECT ... [200]
 ...
-[OK] Juice Shop: 0/40 blocked (0.0%)
+[OK] DVWA: 0/40 blocked (0.0%)
 
-Testing ModSecurity WAF at http://localhost:8081
+Testing ModSecurity WAF at http://localhost:8081/vulnerabilities/sqli/
 Testing Payload 1/40: ' OR '1'='1 ... [403]
 Testing Payload 2/40: UNION SELECT ... [403]
 ...
 [OK] ModSecurity: 31/40 blocked (77.5%)
 
-Testing Custom WAF at http://localhost:8082
+Testing Custom WAF at http://localhost:8082/vulnerabilities/sqli/
 Testing Payload 1/40: ' OR '1'='1 ... [403]
 Testing Payload 2/40: UNION SELECT ... [403]
 ...
@@ -380,18 +380,18 @@ cat results/results_*.md
 ## Summary Table
 | Target | Blocked | Allowed | Rate |
 |--------|---------|---------|------|
-| Unprotected | 0 | 40 | 0.0% |
+| DVWA | 0 | 40 | 0.0% |
 | ModSecurity | 31 | 9 | 77.5% |
 | Custom WAF | 28 | 12 | 70.0% |
 
 ## Details by Attack Type
 ### SQL Injection (10 payloads)
-- Unprotected: 0/10 blocked
+- DVWA: 0/10 blocked
 - ModSecurity: 8/10 blocked
 - Custom WAF: 7/10 blocked
 
 ### XSS (10 payloads)
-- Unprotected: 0/10 blocked
+- DVWA: 0/10 blocked
 - ModSecurity: 10/10 blocked
 - Custom WAF: 8/10 blocked
 ...
@@ -401,7 +401,7 @@ cat results/results_*.md
 - [ ] Summary table shows expected results
 - [ ] ModSecurity blocks 70-80% of attacks
 - [ ] Custom WAF blocks 60-70% of attacks
-- [ ] Unprotected app blocks 0%
+- [ ] DVWA (unprotected) blocks 0%
 
 ---
 
@@ -560,19 +560,19 @@ docker compose down
 **Expected Output**:
 ```
 [+] Stopping 3/3
- ✓ Container waf-under-the-hood-juice-shop-1       Removed
- ✓ Container waf-under-the-hood-modsecurity-waf-1  Removed
- ✓ Container waf-under-the-hood-custom-waf-1       Removed
- ✓ Network waf-under-the-hood_waf-lab              Removed
+ ✓ Container dvwa-1                    Removed
+ ✓ Container modsecurity-waf-1         Removed
+ ✓ Container custom-waf-1              Removed
+ ✓ Network waf-lab                     Removed
 ```
 
 ### Clean Up Resources (Optional)
 
 ```bash
 # Remove images
-docker rmi waf-under-the-hood-juice-shop
-docker rmi waf-under-the-hood-modsecurity-waf
-docker rmi waf-under-the-hood-custom-waf
+docker rmi vulnerables/web-dvwa
+docker rmi waf-modsecurity-waf
+docker rmi waf-custom-waf
 
 # Remove unused volumes
 docker volume prune
@@ -630,9 +630,9 @@ docker system prune -a
 **Project is Successful When**:
 
 ✅ **All objectives met**:
-- Vulnerable app deployed and accessed
-- SQL Injection proven on unprotected app
-- XSS proven on unprotected app
+- DVWA vulnerable app deployed and accessed
+- SQL Injection proven on unprotected DVWA
+- XSS proven on unprotected DVWA
 - ModSecurity WAF deployed and working
 - Custom WAF working and detecting attacks
 - Automated testing completed
