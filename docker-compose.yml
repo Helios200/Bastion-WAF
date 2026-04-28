@@ -1,0 +1,74 @@
+services:
+  # Service 1: Vulnerable Application - OWASP Juice Shop
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: juice-shop
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - waf-lab
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service 2: Open-Source WAF - ModSecurity + OWASP CRS + Nginx
+  modsecurity-waf:
+    build:
+      context: ./open-source-waf
+      dockerfile: Dockerfile
+    container_name: modsecurity-waf
+    ports:
+      - "8081:80"
+    environment:
+      - UPSTREAM_URL=http://juice-shop:3000
+      - PARANOIA_LEVEL=2
+      - ANOMALY_THRESHOLD=5
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    networks:
+      - waf-lab
+    volumes:
+      - ./open-source-waf/nginx:/etc/nginx/conf.d
+      - ./open-source-waf/modsecurity:/etc/modsecurity/conf.d
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Service 3: Custom Python WAF
+  custom-waf:
+    build:
+      context: ./custom-waf
+      dockerfile: Dockerfile
+    container_name: custom-waf
+    ports:
+      - "8082:8000"
+    environment:
+      - WAF_MODE=blocking
+      - ANOMALY_THRESHOLD=5
+      - UPSTREAM_URL=http://juice-shop:3000
+      - LOG_FILE=/app/logs/blocked_requests.jsonl
+      - LOG_LEVEL=INFO
+    depends_on:
+      juice-shop:
+        condition: service_healthy
+    networks:
+      - waf-lab
+    volumes:
+      - ./custom-waf/rules/rules.yaml:/app/rules/rules.yaml
+      - ./custom-waf/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/waf/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  waf-lab:
+    driver: bridge

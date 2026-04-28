@@ -1,0 +1,77 @@
+graph TB
+    subgraph "External Layer"
+        CLIENT["🌐 Client / Attacker"]
+    end
+    
+    subgraph "WAF Layer 1: Access"
+        PORT3000["Port 3000<br/>Unprotected"]
+        PORT8081["Port 8081<br/>ModSecurity"]
+        PORT8082["Port 8082<br/>Custom WAF"]
+    end
+    
+    subgraph "WAF Layer 2: Nginx Reverse Proxy"
+        NGINX_MOD["Nginx<br/>(ModSecurity)"]
+        FASTAPI["FastAPI App<br/>(Custom)"]
+    end
+    
+    subgraph "WAF Layer 3: Detection Engine"
+        MODSEC["ModSecurity<br/>Module"]
+        INSPECTOR["Request<br/>Inspector"]
+    end
+    
+    subgraph "WAF Layer 4: Rules & Logic"
+        CRS["OWASP CRS<br/>900+ Rules"]
+        RULES_YAML["Rules Engine<br/>26 Rules"]
+    end
+    
+    subgraph "Core Components"
+        PROXY_CUSTOM["Reverse<br/>Proxy"]
+        LOGGER["JSONL<br/>Logger"]
+        CONFIG["Config<br/>Manager"]
+    end
+    
+    subgraph "Application Layer"
+        JUICE["OWASP Juice Shop<br/>Port 3000"]
+    end
+    
+    subgraph "Storage"
+        LOGS["📝 Logs<br/>blocked_requests.jsonl"]
+        DB[("SQLite<br/>Database")]
+    end
+    
+    CLIENT -->|HTTP Request| PORT3000
+    CLIENT -->|HTTP Request| PORT8081
+    CLIENT -->|HTTP Request| PORT8082
+    
+    PORT3000 -->|Pass through| JUICE
+    PORT8081 -->|Reverse Proxy| NGINX_MOD
+    PORT8082 -->|Reverse Proxy| FASTAPI
+    
+    NGINX_MOD --> MODSEC
+    FASTAPI --> INSPECTOR
+    
+    MODSEC --> CRS
+    INSPECTOR --> RULES_YAML
+    
+    CRS -->|Decision| NGINX_MOD
+    RULES_YAML -->|Decision| PROXY_CUSTOM
+    
+    NGINX_MOD --> JUICE
+    FASTAPI --> PROXY_CUSTOM
+    PROXY_CUSTOM --> JUICE
+    
+    INSPECTOR --> LOGGER
+    LOGGER --> LOGS
+    
+    FASTAPI --> CONFIG
+    CONFIG --> LOGGER
+    
+    JUICE --> DB
+    
+    style CLIENT fill:#ff6b6b
+    style PORT3000 fill:#ffd93d
+    style PORT8081 fill:#6bcf7f
+    style PORT8082 fill:#4d96ff
+    style JUICE fill:#ffa502
+    style LOGS fill:#9b59b6
+    style DB fill:#3498db
