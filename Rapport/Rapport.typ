@@ -202,8 +202,8 @@ Incoming payloads are normalized before inspection to prevent signature evasion 
         #stack(
           dir: ttb,
           spacing: 0.8em,
-          block(stroke: 1pt + gray, inset: 6pt, radius: 2pt, fill: white, text(size: 8pt)[*URL Decode* \ #sym.arrow.b \ `AdMiN'\n\tOR 1`]),
-          block(stroke: 1pt + gray, inset: 6pt, radius: 2pt, fill: white, text(size: 8pt)[*Case Folding* \ #sym.arrow.b \ `admin'\n\tor 1`]),
+          block(stroke: 1pt + gray, inset: 6pt, radius: 2pt, fill: white, text(size: 8pt)[*URL Decode* \ #sym.arrow.b \ `AdMiN'\n\tOR+1`]),
+          block(stroke: 1pt + gray, inset: 6pt, radius: 2pt, fill: white, text(size: 8pt)[*Case Folding* \ #sym.arrow.b \ `admin'\n\tor+1`]),
           block(stroke: 1pt + gray, inset: 6pt, radius: 2pt, fill: white, text(size: 8pt)[*Whitespace* \ #sym.arrow.b \ `admin' or 1`]),
         )
       ],
