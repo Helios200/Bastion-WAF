@@ -7,7 +7,7 @@
   paper: "a4",
   margin: (x: 2cm, y: 2.5cm),
   header: align(right)[
-    #text(size: 8pt, fill: gray)[Project: WAF — Final Report]
+    #text(size: 8pt, fill: gray)[Project: WAF —  Report]
   ],
   footer: align(center)[
     #text(size: 8pt, fill: gray)[
@@ -61,7 +61,7 @@
 
 #outline(indent: 2em, depth: 3)
 
-#v(2em)
+#v(20em)
 #outline(
   title: [List of Figures],
   target: figure.where(kind: image),
