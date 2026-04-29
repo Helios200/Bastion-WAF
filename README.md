@@ -77,4 +77,3 @@ If you want to use Bastion WAF to protect a different website or container:
 A detailed engineering breakdown, including comparative analysis between FortiWeb, ModSecurity, and this custom implementation, is available in the **`/Rapport`** folder.
 
 ---
-*Created for the ENSAM Casablanca Cybersecurity Engineering Program.*
