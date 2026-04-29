@@ -1,0 +1,39 @@
+server {
+    listen 80;
+    server_name _;
+
+    # Logging
+    access_log /var/log/nginx/access.log;
+    error_log /var/log/nginx/error.log;
+
+    # Allow larger request bodies (file upload labs)
+    client_max_body_size 10M;
+
+    # Proxy timeouts
+    proxy_connect_timeout 60s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_buffer_size 128k;
+    proxy_buffers 4 256k;
+
+    location / {
+        # ── Upstream is set via UPSTREAM_URL environment variable ──
+        # Default: http://dvwa:80  (set in docker-compose.yml)
+        # Change UPSTREAM_URL to point at any backend app without rebuilding.
+        proxy_pass ${UPSTREAM_URL};
+
+        # Preserve original headers so PHP sessions work correctly
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection        "";
+
+        # Forward cookies untouched (required for PHPSESSID)
+        proxy_pass_header Set-Cookie;
+        proxy_cookie_path / /;
+
+        # Do not rewrite Location headers
+        proxy_redirect off;
+    }
+}

@@ -36,10 +36,13 @@ class WAFLogger:
         total_score: int,
         user_agent: str = None,
         headers: Dict = None,
+        raw_query_string: str = "",
+        raw_body: str = "",
     ) -> str:
         """
         Log a blocked request in JSONL format.
-        
+        Includes the raw malicious payload as required by the project spec.
+
         Returns the incident ID.
         """
         incident_id = generate_incident_id()
@@ -50,6 +53,11 @@ class WAFLogger:
             "attacker_ip": client_ip,
             "method": method,
             "path": path,
+            # Raw malicious payload (required by project spec)
+            "malicious_payload": {
+                "query_string": raw_query_string[:1000] if raw_query_string else "",
+                "body_snippet": raw_body[:500] if raw_body else "",
+            },
             "triggered_rules": triggered_rules,
             "total_score": total_score,
             "action": "blocked",

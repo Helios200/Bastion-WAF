@@ -1,53 +1,90 @@
 services:
-  # Service 1: Vulnerable Application - DVWA (Damn Vulnerable Web Application)
+
+  # ── Database for DVWA ────────────────────────────────────────────────────────
+  dvwa-db:
+    image: mariadb:10.6
+    container_name: dvwa-db
+    environment:
+      MYSQL_ROOT_PASSWORD: dvwa
+      MYSQL_DATABASE: dvwa
+      MYSQL_USER: dvwa
+      MYSQL_PASSWORD: p@ssw0rd
+    networks:
+      - waf-lab
+    volumes:
+      - dvwa-db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pdvwa"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ── Service 1: Vulnerable App – DVWA (PHP/Apache) ───────────────────────────
+  #   Direct (unprotected) access → http://localhost:3000
+  #   Default credentials: admin / password
+  #   !! First visit: go to http://localhost:3000/setup.php and click "Create / Reset Database"
   dvwa:
-    image: vulnerables/web-dvwa:latest
+    image: ghcr.io/digininja/dvwa:latest
     container_name: dvwa
     ports:
       - "3000:80"
     environment:
-      - DB_DRIVER=mysqli
-      - DB_HOST=localhost
-      - DB_USER=dvwa
-      - DB_PASS=p@ssw0rd
-      - DB_NAME=dvwa
-      - ALLOW_FILE_UPLOAD=true
-      - RECAPTCHA_SETUP_SKIP=true
+      DB_SERVER: dvwa-db
+      DB_PORT: 3306
+      DB_DATABASE: dvwa
+      DB_USER: dvwa
+      DB_PASSWORD: p@ssw0rd
+      RECAPTCHA_PRIV_KEY: ""
+      RECAPTCHA_PUB_KEY: ""
+      DEFAULT_SECURITY_LEVEL: low
+    depends_on:
+      dvwa-db:
+        condition: service_healthy
     networks:
       - waf-lab
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80"]
-      interval: 10s
+      test: ["CMD", "curl", "-f", "http://localhost:80/login.php"]
+      interval: 15s
       timeout: 5s
-      retries: 5
+      retries: 8
+      start_period: 20s
 
-  # Service 2: Open-Source WAF - ModSecurity + OWASP CRS + Nginx
+  # ── Service 2: Open-Source WAF – ModSecurity + OWASP CRS + Nginx ────────────
+  #   Protected access via ModSecurity → http://localhost:8081
+  #   The OWASP CRS image listens on port 8080 internally and uses the
+  #   BACKEND env var to know where to proxy requests.
   modsecurity-waf:
-    build:
-      context: ./open-source-waf
-      dockerfile: Dockerfile
+    image: owasp/modsecurity-crs:nginx-alpine
     container_name: modsecurity-waf
     ports:
-      - "8081:80"
+      - "8081:8080"
     environment:
-      - UPSTREAM_URL=http://dvwa:80
-      - PARANOIA_LEVEL=2
-      - ANOMALY_THRESHOLD=5
+      - BACKEND=${UPSTREAM_URL:-http://dvwa:80}
+      - BLOCKING_PARANOIA=2
+      - ANOMALY_INBOUND=5
+      - ANOMALY_OUTBOUND=4
+      - MODSEC_RULE_ENGINE=on
+      - MODSEC_AUDIT_LOG=/dev/stdout
+      - MODSEC_AUDIT_LOG_FORMAT=JSON
     depends_on:
       dvwa:
         condition: service_healthy
     networks:
       - waf-lab
     volumes:
-      - ./open-source-waf/nginx:/etc/nginx/conf.d
-      - ./open-source-waf/modsecurity:/etc/modsecurity/conf.d
+      - modsec-logs:/var/log/modsecurity
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:80"]
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  # Service 3: Custom Python WAF
+  # ── Service 3: Custom Python WAF (FastAPI reverse proxy) ────────────────────
+  #   Protected access via Custom WAF → http://localhost:8082
+  #   Live dashboard                  → http://localhost:8082/waf/dashboard
+  #   Health check                    → http://localhost:8082/waf/health
+  #   Metrics (JSON)                  → http://localhost:8082/waf/metrics
   custom-waf:
     build:
       context: ./custom-waf
@@ -58,7 +95,7 @@ services:
     environment:
       - WAF_MODE=blocking
       - ANOMALY_THRESHOLD=5
-      - UPSTREAM_URL=http://dvwa:80
+      - UPSTREAM_URL=${UPSTREAM_URL:-http://dvwa:80}
       - LOG_FILE=/app/logs/blocked_requests.jsonl
       - LOG_LEVEL=INFO
     depends_on:
@@ -78,3 +115,7 @@ services:
 networks:
   waf-lab:
     driver: bridge
+
+volumes:
+  dvwa-db-data:
+  modsec-logs:

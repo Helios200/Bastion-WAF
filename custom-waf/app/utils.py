@@ -23,48 +23,54 @@ def normalize_string(value: str) -> str:
     """
     Normalize a string for inspection.
     Handles multiple encoding layers and whitespace.
+
+    Order matters:
+      1. URL-decode (double pass catches double-encoded payloads)
+      2. HTML-entity unescape  (must happen BEFORE lowercase so &#60; → <)
+      3. Lowercase
+      4. Whitespace collapse
+      5. Null-byte strip
+
+    NOTE: We do NOT strip SQL comments (-- / # / /* */) here.
+    Rule SQLI-009 is responsible for detecting them — stripping
+    them during normalization would make that rule unreachable.
     """
     if not isinstance(value, str):
         return str(value)
-    
+
     result = value
-    
-    # URL decode (first pass)
+
+    # 1a. URL-decode (first pass)
     try:
         from urllib.parse import unquote
         result = unquote(result)
     except Exception as e:
         logger.debug(f"URL decode error: {e}")
-    
-    # URL decode (second pass - double encoding)
+
+    # 1b. URL-decode (second pass – catches double-encoded payloads like %2527)
     try:
         from urllib.parse import unquote
         result = unquote(result)
     except Exception as e:
         logger.debug(f"Double URL decode error: {e}")
-    
-    # HTML entity decode
+
+    # 2. HTML entity decode  (&#60; → <  |  &lt; → <  |  &#x3c; → <)
     try:
         import html
         result = html.unescape(result)
     except Exception as e:
         logger.debug(f"HTML unescape error: {e}")
-    
-    # Convert to lowercase for pattern matching
+
+    # 3. Lowercase for case-insensitive matching
     result = result.lower()
-    
-    # Normalize whitespace (replace multiple spaces/tabs/newlines with single space)
+
+    # 4. Collapse whitespace (tabs, newlines, multiple spaces → single space)
     import re
-    result = re.sub(r'\s+', ' ', result)
-    
-    # Remove null bytes
+    result = re.sub(r'[\s\t\r\n]+', ' ', result)
+
+    # 5. Strip null bytes (used in path-truncation attacks)
     result = result.replace('\x00', '')
-    
-    # Remove common SQL comments temporarily to normalize
-    result = re.sub(r'--\s*', ' ', result)
-    result = re.sub(r'#\s*', ' ', result)
-    result = re.sub(r'/\*.*?\*/', ' ', result, flags=re.DOTALL)
-    
+
     return result
 
 

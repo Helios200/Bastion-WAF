@@ -1,405 +1,497 @@
 rules:
   # ============================================
-  # SQL INJECTION RULES
+  # SQL INJECTION RULES  (SQLI-001 → SQLI-015)
   # ============================================
-  
+
   - id: SQLI-001
-    name: Basic UNION SELECT SQL Injection
+    name: UNION SELECT SQL Injection
     category: SQL Injection
     severity: High
     score: 5
-    pattern: "(?i)union\\s+select"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)union\\s+(all\\s+)?select"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects UNION SELECT SQL injection attempts"
-  
+    description: "Detects UNION [ALL] SELECT SQL injection attempts"
+
   - id: SQLI-002
     name: SELECT FROM SQL Injection
     category: SQL Injection
     severity: High
     score: 5
-    pattern: "(?i)select\\s+.*\\s+from\\s+"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)select\\s+.{0,80}\\s+from\\s+"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects SELECT FROM SQL injection patterns"
-  
+    description: "Detects SELECT ... FROM SQL injection patterns"
+
   - id: SQLI-003
-    name: OR condition SQL Injection
+    name: Boolean-based OR Injection (1=1 variants)
     category: SQL Injection
     severity: High
     score: 5
-    pattern: "(?i)'\\s*or\\s*'?1'?\\s*=\\s*'?1'?|'\\s*or\\s*1=1"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)'\\s*or\\s+'?[0-9]+'?\\s*=\\s*'?[0-9]+'?|\"\\s*or\\s+\"?[0-9]+\"?\\s*=\\s*\"?[0-9]+\"?|'\\s*or\\s+true|'\\s*or\\s*1"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects basic OR 1=1 style SQL injection"
-  
+    description: "Detects boolean OR 1=1 / OR true SQL injection"
+
   - id: SQLI-004
     name: SQL DROP TABLE
     category: SQL Injection
     severity: Critical
     score: 8
-    pattern: "(?i)drop\\s+table"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)drop\\s+(table|database|schema|index|view|procedure)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects DROP TABLE SQL injection"
-  
+    description: "Detects DROP statement SQL injection"
+
   - id: SQLI-005
     name: SQL INSERT INTO
     category: SQL Injection
     severity: High
     score: 6
-    pattern: "(?i)insert\\s+into\\s+"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)insert\\s+into\\s+\\w+"
+    target: [uri, query, body]
     enabled: true
     description: "Detects INSERT INTO SQL injection"
-  
+
   - id: SQLI-006
     name: SQL UPDATE SET
     category: SQL Injection
     severity: High
     score: 6
-    pattern: "(?i)update\\s+.*?\\s+set\\s+"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)update\\s+\\w+\\s+set\\s+"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects UPDATE SET SQL injection"
-  
+    description: "Detects UPDATE ... SET SQL injection"
+
   - id: SQLI-007
-    name: Information Schema Access
+    name: System Table Enumeration
     category: SQL Injection
     severity: High
     score: 5
-    pattern: "(?i)information_schema|mysql\\.user|sys\\.objects"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)information_schema|mysql\\.user|pg_catalog|sys\\.objects|sysobjects|sqlite_master"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects system table access attempts"
-  
+    description: "Detects system table / schema access attempts"
+
   - id: SQLI-008
-    name: SQL Time-Based Injection - Sleep
-    category: SQL Injection
-    severity: High
-    score: 5
-    pattern: "(?i)sleep\\s*\\(|benchmark\\s*\\("
-    target:
-      - uri
-      - query
-      - body
-    enabled: true
-    description: "Detects time-based SQL injection using sleep/benchmark"
-  
-  - id: SQLI-009
-    name: SQL Comment Bypass
-    category: SQL Injection
-    severity: Medium
-    score: 3
-    pattern: "--\\s*$|#|/\\*.*?\\*/"
-    target:
-      - uri
-      - query
-      - body
-    enabled: true
-    description: "Detects SQL comment characters used in bypass attempts"
-  
-  - id: SQLI-010
-    name: Stacked Queries
+    name: Time-Based Blind Injection
     category: SQL Injection
     severity: High
     score: 6
-    pattern: "(?i);\\s*(drop|delete|update|insert|create|alter)"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)sleep\\s*\\(\\s*[0-9]+|benchmark\\s*\\(|pg_sleep\\s*\\(|waitfor\\s+delay"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects stacked SQL queries"
-  
+    description: "Detects time-based blind SQL injection"
+
+  - id: SQLI-009
+    name: SQL Comment Bypass Sequences
+    category: SQL Injection
+    severity: High
+    score: 5
+    pattern: "(--(?:[\\s\\r\\n&]|$)|#(?:[\\s\\r\\n&]|$)|/\\*[\\s\\S]*?\\*/)"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects SQL comment sequences used to terminate injected queries (-- #  /* */). Pattern matches -- and # at end-of-string or before & (form delimiter), catching payloads like ' OR 1=1 # and ' OR 1=1--"
+
+  - id: SQLI-010
+    name: Stacked Queries (multiple statements)
+    category: SQL Injection
+    severity: High
+    score: 6
+    pattern: "(?i);\\s*(drop|delete|update|insert|create|alter|exec|execute)"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects stacked/batched SQL queries"
+
+  - id: SQLI-011
+    name: EXEC / EXECUTE (stored proc injection)
+    category: SQL Injection
+    severity: Critical
+    score: 7
+    pattern: "(?i)(exec|execute)\\s+(sp_|xp_|master\\.)"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects EXEC of dangerous stored procedures (xp_cmdshell etc.)"
+
+  - id: SQLI-012
+    name: HAVING / GROUP BY Injection
+    category: SQL Injection
+    severity: Medium
+    score: 4
+    pattern: "(?i)having\\s+[0-9]|group\\s+by\\s+.{0,50}having"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects HAVING-based error injection"
+
+  - id: SQLI-013
+    name: Boolean AND Injection (1=1 / a=a)
+    category: SQL Injection
+    severity: High
+    score: 5
+    pattern: "(?i)'\\s*and\\s+'?[0-9]+'?\\s*=\\s*'?[0-9]+'?|'\\s*and\\s+true|'\\s*and\\s*1=1"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects boolean AND 1=1 injection"
+
+  - id: SQLI-014
+    name: HEX / CHAR Encoding Bypass
+    category: SQL Injection
+    severity: Medium
+    score: 4
+    pattern: "(?i)0x[0-9a-f]{4,}|char\\s*\\(\\s*[0-9]+\\s*\\)|unhex\\s*\\("
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects hex/char encoding used to bypass string filters"
+
+  - id: SQLI-015
+    name: ORDER BY Injection (column enumeration)
+    category: SQL Injection
+    severity: Medium
+    score: 3
+    pattern: "(?i)order\\s+by\\s+[0-9]+"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects ORDER BY integer used for column count enumeration"
+
   # ============================================
-  # CROSS-SITE SCRIPTING (XSS) RULES
+  # CROSS-SITE SCRIPTING (XSS) RULES  (XSS-001 → XSS-014)
   # ============================================
-  
+
   - id: XSS-001
     name: Script Tag Injection
     category: XSS
     severity: High
     score: 5
-    pattern: "<script[^>]*>.*?</script>|<script[^>]*>"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)<script[^>]*>"
+    target: [uri, query, body]
     enabled: true
     description: "Detects <script> tag injection"
-  
+
   - id: XSS-002
-    name: JavaScript Protocol
+    name: JavaScript Protocol URI
     category: XSS
     severity: High
     score: 5
     pattern: "(?i)javascript\\s*:"
-    target:
-      - uri
-      - query
-      - body
+    target: [uri, query, body]
     enabled: true
-    description: "Detects javascript: protocol in URLs"
-  
+    description: "Detects javascript: protocol in attributes/URLs"
+
   - id: XSS-003
-    name: Event Handler Injection - onerror
+    name: Inline Event Handler Attributes
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)onerror\\s*=|on\\w+\\s*="
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)\\bon(error|load|click|mouse\\w+|key\\w+|focus|blur|change|submit|reset|select|abort|scroll)\\s*="
+    target: [uri, query, body]
     enabled: true
-    description: "Detects event handler attributes like onerror, onload"
-  
+    description: "Detects HTML event handler attributes (onerror, onload, onclick, etc.)"
+
   - id: XSS-004
-    name: IMG Tag with Event Handler
+    name: IMG Tag with Inline Event
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)<img[^>]*onerror"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)<img[^>]+(onerror|onload|src\\s*=\\s*['\"]?javascript)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects <img> tag with onerror handler"
-  
+    description: "Detects <img> tag with JavaScript event handlers"
+
   - id: XSS-005
-    name: SVG Tag with Event Handler
+    name: SVG/Math Tag with Event Handler
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)<svg[^>]*onload|<svg[^>]*>.*?onload"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)<(svg|math|animate|set)[^>]*(onload|onbegin)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects <svg> tag with event handlers"
-  
+    description: "Detects SVG/MathML tags with event handlers"
+
   - id: XSS-006
-    name: Document Cookie Access
+    name: document.cookie / localStorage Access
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)document\\.cookie|document\\['cookie\\']"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)document\\.(cookie|location|write|writeln)|localStorage\\.|sessionStorage\\."
+    target: [uri, query, body]
     enabled: true
-    description: "Detects document.cookie access"
-  
+    description: "Detects JavaScript DOM property access used in XSS"
+
   - id: XSS-007
-    name: Alert Function
+    name: Alert / Confirm / Prompt Functions
     category: XSS
     severity: Medium
     score: 4
-    pattern: "(?i)alert\\s*\\(|prompt\\s*\\(|confirm\\s*\\("
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)(alert|prompt|confirm|console\\.log)\\s*\\("
+    target: [uri, query, body]
     enabled: true
-    description: "Detects alert/prompt/confirm function calls"
-  
+    description: "Detects classic alert/prompt/confirm XSS payloads"
+
   - id: XSS-008
-    name: IFrame Injection
+    name: IFrame / Object / Embed Injection
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)<iframe[^>]*>|<iframe[^>]*src"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)<(iframe|object|embed|applet|form)[^>]*(src|data|action)\\s*="
+    target: [uri, query, body]
     enabled: true
-    description: "Detects <iframe> tag injection"
-  
+    description: "Detects <iframe>, <object>, <embed> injection"
+
   - id: XSS-009
-    name: HTML Encode Script Bypass
+    name: HTML Entity Encoded Script Bypass
     category: XSS
     severity: Medium
     score: 3
-    pattern: "(?i)&#60;script|&#x3c;script|&lt;script"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)(&#x3c|&#60|&lt;)\\s*script|%3cscript"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects encoded script tag attempts"
-  
+    description: "Detects HTML-entity or URL-encoded <script> bypass"
+
   - id: XSS-010
-    name: Data URI Protocol
+    name: Data URI with HTML/JS
     category: XSS
     severity: High
     score: 5
-    pattern: "(?i)data\\s*:\\s*text/html"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)data\\s*:\\s*(text/html|application/javascript|text/javascript)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects data: URI with HTML content"
-  
+    description: "Detects data: URI scheme carrying HTML or JavaScript content"
+
+  - id: XSS-011
+    name: eval() / setTimeout / setInterval Injection
+    category: XSS
+    severity: High
+    score: 5
+    pattern: "(?i)\\beval\\s*\\(|setTimeout\\s*\\(|setInterval\\s*\\(|Function\\s*\\("
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects dangerous JavaScript function calls"
+
+  - id: XSS-012
+    name: Expression / CSS Injection (IE legacy)
+    category: XSS
+    severity: Medium
+    score: 4
+    pattern: "(?i)expression\\s*\\(|behavior\\s*:|@import"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects IE CSS expression() and behavior: injection"
+
+  - id: XSS-013
+    name: Base64-encoded Payload
+    category: XSS
+    severity: Medium
+    score: 3
+    pattern: "(?i)base64\\s*,|atob\\s*\\("
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects base64-encoded XSS payload delivery via data: URI or atob()"
+
+  - id: XSS-014
+    name: Angular / Vue Template Injection
+    category: XSS
+    severity: High
+    score: 5
+    pattern: "\\{\\{.*?(constructor|__proto__|prototype).*?\\}\\}|ng-app|v-html"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects client-side template injection in Angular/Vue"
+
   # ============================================
-  # PATH TRAVERSAL RULES
+  # PATH TRAVERSAL RULES  (PATH-001 → PATH-005)
   # ============================================
-  
+
   - id: PATH-001
     name: Directory Traversal - Dot Dot Slash
     category: Path Traversal
     severity: High
     score: 5
-    pattern: "\\.\\./|\\.\\\\\\/"
-    target:
-      - uri
-      - query
+    pattern: "\\.\\./|\\.\\.\\\\"
+    target: [uri, query]
     enabled: true
-    description: "Detects ../ or ..\\ path traversal"
-  
+    description: "Detects ../ or ..\\ path traversal sequences"
+
   - id: PATH-002
-    name: Directory Traversal - Encoded
+    name: Directory Traversal - URL/Double Encoded
     category: Path Traversal
     severity: High
     score: 5
-    pattern: "(?i)%2e%2e|%252e%252e|..%252f|%2e%2e%2f"
-    target:
-      - uri
-      - query
+    pattern: "(?i)%2e%2e[%2f5c]|%252e%252e|\\.\\.%2f|\\.%2e/"
+    target: [uri, query]
     enabled: true
-    description: "Detects URL-encoded path traversal"
-  
+    description: "Detects URL-encoded and double-encoded path traversal"
+
   - id: PATH-003
     name: Unix Sensitive File Access
     category: Path Traversal
     severity: High
-    score: 5
-    pattern: "(?i)/etc/passwd|/etc/shadow|/etc/hosts|/root/"
-    target:
-      - uri
-      - query
+    score: 6
+    pattern: "(?i)/etc/(passwd|shadow|group|hosts|crontab|sudoers|ssh/)|/root/|/proc/self/"
+    target: [uri, query]
     enabled: true
-    description: "Detects attempts to access Unix system files"
-  
+    description: "Detects attempts to read Unix system/configuration files"
+
   - id: PATH-004
     name: Windows Sensitive File Access
     category: Path Traversal
     severity: High
-    score: 5
-    pattern: "(?i)c:\\\\windows|c:\\\\boot|win\\.ini|system32"
-    target:
-      - uri
-      - query
+    score: 6
+    pattern: "(?i)c:[/\\\\]windows|c:[/\\\\]boot\\.ini|win\\.ini|system32[/\\\\]|SAM$|NTDS\\.dit"
+    target: [uri, query]
     enabled: true
     description: "Detects attempts to access Windows system files"
-  
+
+  - id: PATH-005
+    name: Null Byte Injection
+    category: Path Traversal
+    severity: High
+    score: 5
+    pattern: "%00|\\x00"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects null byte injection used to terminate file paths"
+
   # ============================================
-  # COMMAND INJECTION RULES
+  # COMMAND INJECTION RULES  (CMD-001 → CMD-008)
   # ============================================
-  
+
   - id: CMD-001
-    name: Command Injection - Semicolon
+    name: Shell Command via Semicolon
     category: Command Injection
     severity: High
     score: 6
-    pattern: ";\\s*(cat|ls|whoami|id|wget|curl|nc|bash)"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i);\\s*(cat|ls|dir|whoami|id|uname|pwd|wget|curl|nc|bash|sh|python|perl|ruby)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects command injection using semicolon"
-  
+    description: "Detects command injection using semicolon chaining"
+
   - id: CMD-002
-    name: Command Injection - Pipe
+    name: Shell Command via Pipe
     category: Command Injection
     severity: High
     score: 6
-    pattern: "\\|\\s*(cat|ls|whoami|id|wget|curl|nc|bash)"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)\\|\\s*(cat|ls|dir|whoami|id|uname|pwd|wget|curl|nc|bash|sh|python|perl|ruby)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects command injection using pipe"
-  
+    description: "Detects command injection using pipe operator"
+
   - id: CMD-003
-    name: Command Injection - AND
+    name: Shell Command via AND (&&)
     category: Command Injection
     severity: High
     score: 6
-    pattern: "&&\\s*(cat|ls|whoami|id|wget|curl|nc|bash)"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)&&\\s*(cat|ls|dir|whoami|id|uname|wget|curl|nc|bash|sh)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects command injection using &&"
-  
+    description: "Detects command injection using && chaining"
+
   - id: CMD-004
-    name: Command Injection - OR
+    name: Shell Command via OR (||)
     category: Command Injection
     severity: High
     score: 6
-    pattern: "\\|\\|\\s*(cat|ls|whoami|id|wget|curl|nc|bash)"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)\\|\\|\\s*(cat|ls|dir|whoami|id|uname|wget|curl|nc|bash|sh)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects command injection using ||"
-  
+    description: "Detects command injection using || chaining"
+
   - id: CMD-005
-    name: Bash Reverse Shell
+    name: Bash Reverse Shell Attempt
+    category: Command Injection
+    severity: Critical
+    score: 9
+    pattern: "(?i)bash\\s+-[ic]|/bin/(bash|sh)|sh\\s+-[ic]|/dev/tcp/|mkfifo"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects bash/sh reverse shell payloads"
+
+  - id: CMD-006
+    name: Netcat / Socat Reverse Shell
+    category: Command Injection
+    severity: Critical
+    score: 9
+    pattern: "(?i)\\bnc\\b.{0,20}-[el]|\\bnetcat\\b|\\bsocat\\b.{0,30}exec"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects netcat or socat reverse shell invocations"
+
+  - id: CMD-007
+    name: Python / Perl / Ruby One-liner Shell
     category: Command Injection
     severity: Critical
     score: 8
-    pattern: "(?i)bash\\s+-i|/bin/bash|sh\\s+-i"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "(?i)python[23]?\\s+-c\\s+['\"]|perl\\s+-e\\s+['\"]|ruby\\s+-e\\s+['\"]|php\\s+-r\\s+['\"]"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects bash reverse shell attempts"
-  
-  - id: CMD-006
-    name: Netcat/nc Usage
+    description: "Detects one-liner shell execution via scripting languages"
+
+  - id: CMD-008
+    name: Command Substitution Backtick / $()
     category: Command Injection
     severity: High
     score: 6
-    pattern: "(?i)nc\\s+-|netcat"
-    target:
-      - uri
-      - query
-      - body
+    pattern: "`[^`]+`|\\$\\([^)]+\\)"
+    target: [uri, query, body]
     enabled: true
-    description: "Detects netcat command injection"
+    description: "Detects shell command substitution via backtick or $() syntax"
+
+  # ============================================
+  # SERVER-SIDE REQUEST FORGERY (SSRF-001 → SSRF-003)
+  # ============================================
+
+  - id: SSRF-001
+    name: SSRF - Localhost / Loopback Access
+    category: SSRF
+    severity: High
+    score: 6
+    pattern: "(?i)(https?://)?(localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|::1)(:[0-9]+)?"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects SSRF attempts targeting localhost / loopback addresses"
+
+  - id: SSRF-002
+    name: SSRF - Cloud Metadata Endpoints
+    category: SSRF
+    severity: Critical
+    score: 8
+    pattern: "(?i)169\\.254\\.169\\.254|metadata\\.google\\.internal|100\\.100\\.100\\.200"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects SSRF targeting AWS/GCP/Azure instance metadata endpoints"
+
+  - id: SSRF-003
+    name: SSRF - Internal RFC-1918 Ranges
+    category: SSRF
+    severity: High
+    score: 5
+    pattern: "(?i)https?://(10\\.|172\\.(1[6-9]|2[0-9]|3[01])\\.|192\\.168\\.)"
+    target: [uri, query, body]
+    enabled: true
+    description: "Detects SSRF targeting private (RFC-1918) IP address ranges"
+
+  # ============================================
+  # HTTP HEADER INJECTION (HDR-001 → HDR-002)
+  # ============================================
+
+  - id: HDR-001
+    name: HTTP Response Splitting (CRLF)
+    category: Header Injection
+    severity: High
+    score: 6
+    pattern: "(%0d%0a|%0a%0d|\\r\\n|\\r|\\n).{0,50}(Content-Type|Location|Set-Cookie)"
+    target: [uri, query, headers]
+    enabled: true
+    description: "Detects CRLF injection used for HTTP response splitting"
+
+  - id: HDR-002
+    name: Host Header Injection
+    category: Header Injection
+    severity: Medium
+    score: 4
+    pattern: "(?i)@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}"
+    target: [headers]
+    enabled: true
+    description: "Detects malicious @ symbols in Host header for password reset poisoning"
 
 allowlist:
   paths:
@@ -407,13 +499,18 @@ allowlist:
     - "/favicon.ico"
     - "/static"
     - "/images"
+    - "/fonts"
     - ".css"
     - ".js"
     - ".png"
     - ".jpg"
     - ".jpeg"
     - ".gif"
-  
+    - ".svg"
+    - ".woff"
+    - ".woff2"
+    - ".ico"
+
   rules_disabled_for_paths: {}
 
 detection_only_mode_rules: []

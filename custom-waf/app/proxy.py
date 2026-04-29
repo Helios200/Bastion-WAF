@@ -19,7 +19,7 @@ class ReverseProxy:
         self.timeout = Config.REQUEST_TIMEOUT
         self.client = httpx.AsyncClient(
             timeout=self.timeout,
-            follow_redirects=True,
+            follow_redirects=False,  # WAF must NOT follow redirects (SSRF risk)
         )
     
     async def forward_request(
@@ -55,8 +55,11 @@ class ReverseProxy:
         for key, value in headers.items():
             if key.lower() not in skip_headers:
                 filtered_headers[key] = value
-        
-        # Add forwarded headers
+
+        # Set Host to the upstream hostname so DVWA PHP sessions work
+        from urllib.parse import urlparse as _urlparse
+        upstream_host = _urlparse(self.upstream_url).netloc or "dvwa"
+        filtered_headers["Host"] = upstream_host
         filtered_headers["X-Forwarded-For"] = headers.get("x-forwarded-for", "127.0.0.1")
         filtered_headers["X-Forwarded-Proto"] = "http"
         filtered_headers["X-Forwarded-Host"] = headers.get("host", "localhost")
@@ -73,7 +76,13 @@ class ReverseProxy:
             
             # Extract response data
             status_code = response.status_code
-            response_headers = dict(response.headers)
+            
+            # Filter out headers that conflict with httpx automatic decompression and FastAPI
+            response_headers = {}
+            for k, v in response.headers.items():
+                if k.lower() not in {"content-length", "content-encoding", "transfer-encoding"}:
+                    response_headers[k] = v
+                    
             response_body = response.content
             
             logger.debug(f"Response: {status_code} from {url}")
