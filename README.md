@@ -1,9 +1,9 @@
 # Bastion WAF: Under the Hood Engineering Project
 
-## 🛡️ Mission Overview
+## Mission Overview
 This project is a 20-day security engineering mission to fundamentally understand web security by building and deploying a multi-layered WAF laboratory. The mission transitions from using commercial appliances (FortiWeb) to engineering a custom, high-performance WAF from scratch.
 
-### 📁 Project Structure
+### Project Structure
 ```bash
 .
 ├── custom-waf/             # Phase 3: Bastion WAF (Python)
@@ -20,7 +20,7 @@ This project is a 20-day security engineering mission to fundamentally understan
 
 ---
 
-##  Architecture Overview
+## Architecture Overview
 
 The environment consists of four main components running in a dedicated Docker bridge network (`waf-lab`):
 
@@ -31,7 +31,7 @@ The environment consists of four main components running in a dedicated Docker b
 
 ---
 
-##  Quick Start (Launch Instructions)
+## Quick Start (Launch Instructions)
 
 Follow these steps to deploy the entire lab environment:
 
@@ -57,7 +57,7 @@ DVWA requires a one-time database initialization before it can be used:
 
 ---
 
-##  Testing the Defenses
+## Testing the Defenses
 
 To verify that the WAFs are correctly protecting the application, try these sample attacks:
 
@@ -89,7 +89,7 @@ If you want to use Bastion WAF to protect a different website or container:
 
 ---
 
-##  Final Report
+## Final Report
 A detailed engineering breakdown, including comparative analysis between FortiWeb, ModSecurity, and this custom implementation, is available in the **`/Rapport`** folder.
 
 ---
