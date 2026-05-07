@@ -1,6 +1,22 @@
-# WAF Lab: Building and Deploying a Custom WAF
+# Bastion WAF: Under the Hood Engineering Project
 
-Welcome to the **WAF Engineering Lab**. This project was developed to explore the internal mechanics of Web Application Firewalls (WAF) by deploying industry-standard protections and engineering a custom security engine from scratch.
+## 🛡️ Mission Overview
+This project is a 20-day security engineering mission to fundamentally understand web security by building and deploying a multi-layered WAF laboratory. The mission transitions from using commercial appliances (FortiWeb) to engineering a custom, high-performance WAF from scratch.
+
+### 📁 Project Structure
+```bash
+.
+├── custom-waf/             # Phase 3: Bastion WAF (Python)
+│   ├── app/                # Core Proxy & Inspection Logic
+│   ├── rules/              # Detection Signatures (YAML)
+│   ├── logs/blocked_requests.jsonl # Forensic Security Logs (JSONL)
+│   └── Dockerfile          # Containerization
+├── open-source-waf/        # Phase 2: ModSecurity (OS-WAF)
+│   ├── modsecurity/        # ModSec & CRS configurations
+│   └── nginx/              # Reverse proxy setup
+├── Rapport/                # Phase 4: Final Engineering Report
+└── docker-compose.yml      # Lab Orchestration (Zero-Config)
+```
 
 ---
 
@@ -8,10 +24,10 @@ Welcome to the **WAF Engineering Lab**. This project was developed to explore th
 
 The environment consists of four main components running in a dedicated Docker bridge network (`waf-lab`):
 
-1.  **Target**: [DVWA](http://localhost:3000) (Damn Vulnerable Web App) - A baseline for testing vulnerabilities.
-2.  **Open-Source WAF**: [ModSecurity](http://localhost:8081) + OWASP Core Rule Set (CRS) running on Nginx.
-3.  **Custom WAF**: [Bastion WAF](http://localhost:8082) - A custom-engineered Python reverse proxy with a multi-stage detection engine.
-4.  **Dashboard**: [Live Telemetry](http://localhost:8082/waf/dashboard) - Real-time monitoring of blocked threats.
+1.  **Target**: [DVWA Port 3000](http://localhost:3000) (Damn Vulnerable Web App) - A baseline for testing vulnerabilities.
+2.  **Open-Source WAF**: [ModSecurity Port 8081](http://localhost:8081) + OWASP Core Rule Set (CRS) running on Nginx.
+3.  **Custom WAF**: [Bastion WAF Port 8082](http://localhost:8082) - A custom-engineered Python reverse proxy with a multi-stage detection engine.
+4.  **Dashboard**: [Live Telemetry Port 8082/waf/dashboard](http://localhost:8082/waf/dashboard) - Real-time monitoring of blocked threats.
 
 ---
 

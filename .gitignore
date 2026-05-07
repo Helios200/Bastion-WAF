@@ -8,7 +8,7 @@ venv/
 
 # Logs
 *.log
-custom-waf/logs/*.jsonl
+# custom-waf/logs/*.jsonl (Allowed for submission evidence)
 custom-waf/logs/*.log
 
 # Environment

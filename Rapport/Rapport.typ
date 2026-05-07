@@ -138,7 +138,7 @@ services:
       // Tier 3: Destination
       block(stroke: 1pt + gray, inset: 10pt, radius: 4pt, fill: rgb("#efe"))[
         *Internal Destination* \
-        **DVWA Backend Container**
+        DVWA Backend Container
       ],
     )
   ]
@@ -638,3 +638,22 @@ This project transcended theoretical WAF study by requiring hands-on architectur
 3. *Performance at Scale*: The latency difference between ModSecurity (+12ms) and Bastion (+28ms) is a micro-demonstration of the scale problem. At enterprise volumes of 100k+ requests per second, the Python Global Interpreter Lock (GIL) would be a fatal bottleneck. FortiWeb’s *ASIC-accelerated* hardware remains the only viable path for high-throughput, low-latency protection of mission-critical assets.
 
 Ultimately, while custom WAFs like Bastion are invaluable for understanding the *mechanics* of security, they are educational tools. In a production environment, deploying a custom engine without a parallel enterprise solution like FortiWeb would be engineering malpractice. This project has solidified a deep respect for the abstraction and power provided by professional security appliances.
+
+#v(2em)
+= References & Resources
+
+#block(stroke: 0.5pt + gray, inset: 12pt, radius: 4pt, fill: rgb("#fdfdfd"), width: 100%)[
+  *Primary Project Repository (Full Lab Environment):* \
+  #h(1.5em) #text(fill: blue, font: "Courier New")[#link("https://github.com/Helios200/WAF")]
+
+  #v(0.8em)
+  *Phase 2: Open-Source WAF Setup (ModSecurity + Nginx)*
+  - #text(font: "Courier New", size: 9pt)[/open-source-waf/modsecurity/] --- ModSecurity engine & CRS setup
+  - #text(font: "Courier New", size: 9pt)[/open-source-waf/nginx/] --- Reverse proxy & logging config
+
+  #v(0.8em)
+  *Phase 3: Custom WAF "Bastion"  (Python)*
+  - #text(font: "Courier New", size: 9pt)[/custom-waf/app/] --- Core Python proxy & detection logic
+  - #text(font: "Courier New", size: 9pt)[/custom-waf/rules/rules.yaml] --- Custom YAML detection signatures
+  - #text(font: "Courier New", size: 9pt)[/custom-waf/logs/blocked_requests.jsonl] --- Security & Forensic Logs
+]
