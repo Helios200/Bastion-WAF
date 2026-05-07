@@ -46,6 +46,8 @@
   #text(size: 14pt, weight: "bold")[Authors:] \
   #v(0.5em)
   #text(size: 14pt)[Abderrahmane Chafik & Louizi Yassine] \
+  #v(0.5em)
+  #text(size: 10pt, font: "Courier New", fill: blue)[#link("https://github.com/Helios200/WAF")] \
   #v(2cm)
   
   #text(size: 16pt, weight: "bold", fill: rgb("#1a1a2e"))[ENSAM CASABLANCA] \
@@ -83,6 +85,12 @@ Over the course of this module, the primary focus has been on managing and confi
 This 20-day project transitioned away from polished commercial Graphical User Interfaces (GUIs) to fundamentally engineer web security from the ground up. The mission encompassed three distinct phases: deploying a vulnerable web target, implementing an industry-standard open-source WAF (ModSecurity), and crucially, engineering a custom, high-performance WAF ("Bastion WAF") written entirely from scratch in Python. 
 
 This report serves as an exhaustive technical breakdown of the architecture, the empirical testing results against automated scanners, and an ultimate comparative analysis evaluating the profound trade-offs between custom, open-source, and commercial enterprise security solutions.
+
+#v(1em)
+#block(stroke: 0.5pt + gray, inset: 10pt, radius: 4pt, fill: rgb("#f8f8f8"), width: 100%)[
+  *Repository Access:* The complete source code, Docker environment, and version history are available on GitHub: \
+  #h(1em) #text(fill: blue, font: "Courier New")[#link("https://github.com/Helios200/WAF")]
+]
 
 = Architecture & Setup: The Target Environment
 
@@ -560,7 +568,7 @@ To provide "clear proof" of the defense's efficacy, the following metrics were c
 #v(1em)
 
 === Analysis of Findings
-The data confirms that the *Bastion WAF* outperformed the default ModSecurity setup in terms of absolute block rate for the ZAP scan. This is largely due to the aggressive rate-limiting implemented in Bastion, which returned `429 Too Many Requests` to the scanner once its request frequency became anomalous. However, *ModSecurity* exhibited significantly lower latency overhead (+12ms vs +28ms), highlighting the performance benefits of a compiled C-engine over an interpreted Python ASGI application.
+The data confirms that the *Bastion WAF* outperformed the default ModSecurity setup in terms of absolute block rate for the ZAP scan. This is largely due to the aggressive rate-limiting implemented in Bastion, which returned `429 Too Many Requests` to the scanner once its request frequency became anomalous. However, *ModSecurity* exhibited lower latency overhead, highlighting the performance benefits of a compiled C-engine running natively inside Nginx over an interpreted Python ASGI application constrained by the Global Interpreter Lock (GIL).
 
 The JSONL logging format in Bastion enabled rapid incident triage. Each entry provided a unique Incident ID, precise ISO-8601 timestamps, and the original raw payload, which was essential for forensic analysis during the ZAP "Showdown".
 
