@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Bastion WAF · Firewall overview</title>
+  <link rel="icon" href="data:,">
+  <style>/* styles */</style>
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="m6 4 13 8-13 8Z"/></symbol>
+    <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5ZM9 12h6"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5Zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
+    <symbol id="target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap mast">
+      <div class="brand">
+        <svg viewBox="0 0 38 40" width="34" height="36" aria-hidden="true">
+          <path fill="currentColor" d="M1 2l8 3v7l6 2V3l4-2 4 2v11l6-2V5l8-3v17q-1 12-18 20Q2 31 1 19Z"/>
+          <path fill="#17191e" d="m8 18 8 3v9q-7-4-8-12m22 0-8 3v9q7-4 8-12"/>
+        </svg>
+        <span>Bastion <b>WAF</b></span>
+      </div>
+      <nav aria-label="Dashboard views">
+        <button id="overviewTab" aria-pressed="true">Overview</button>
+        <button id="sessionTab" aria-pressed="false">Session metrics</button>
+      </nav>
+      <div class="status">
+        <span id="mode"></span>
+        <button class="outline" id="refresh">
+          <svg class="icon" aria-hidden="true"><use href="#pause"/></svg>
+          <span>Auto · 5s</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <noscript>Enable JavaScript to view the dashboard or request JSON from /waf/metrics.</noscript>
+    <p id="notice" role="status" hidden></p>
+    <section id="overview">
+      <div class="headline">
+        <div>
+          <h1>Firewall overview</h1>
+          <p id="period"></p>
+        </div>
+        <button id="download" class="outline">
+          <svg class="icon" aria-hidden="true"><use href="#export"/></svg>Export CSV
+        </button>
+      </div>
+      <div id="overviewStats" class="stats"></div>
+      <div class="charts">
+        <section class="panel scores">
+          <div class="chartLabel">
+            <h2>Anomaly scores</h2>
+            <span id="threshold"></span>
+          </div>
+          <div id="activity"></div>
+        </section>
+        <section class="panel library">
+          <h2>Rule coverage</h2>
+          <div class="distribution">
+            <div class="donut">
+              <svg viewBox="0 0 120 120" aria-hidden="true" id="ring"></svg>
+              <div><strong id="enabled"></strong><span>enabled</span></div>
+            </div>
+            <ul id="legend"></ul>
+          </div>
+        </section>
+      </div>
+      <section class="panel log">
+        <div class="toolbar">
+          <h2>Blocked requests <span id="matches" aria-live="polite"></span></h2>
+          <div class="controls">
+            <label class="search"><svg class="icon" aria-hidden="true"><use href="#search"/></svg>
+              <input id="query" type="search" placeholder="Search events" aria-label="Search events">
+            </label>
+            <select id="filter" aria-label="Filter by matched rule"><option value="">All rules</option></select>
+          </div>
+        </div>
+        <div class="row columns" aria-hidden="true">
+          <span>Time (UTC)</span><span>Request</span><span>Category</span><span>Rule ID</span><span>Score</span>
+        </div>
+        <div id="events"></div>
+      </section>
+    </section>
+
+    <section id="session" hidden>
+      <div class="headline">
+        <div>
+          <h1>Session metrics</h1>
+          <p>Request outcomes since this worker started. Archived events are excluded.</p>
+        </div>
+      </div>
+      <div id="sessionStats" class="stats"></div>
+      <div class="charts">
+        <section class="panel">
+          <h2>Traffic distribution</h2>
+          <div id="traffic"></div>
+        </section>
+        <section class="panel">
+          <h2>Top rule matches</h2>
+          <div id="topRules"></div>
+        </section>
+      </div>
+    </section>
+    <footer>Bastion WAF <span>·</span> Read-only console</footer>
+  </main>
+  <script type="application/json" id="data"><!-- data --></script>
+  <script>/* script */</script>
+</body>
+</html>

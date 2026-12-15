@@ -3,6 +3,24 @@
 ## Mission Overview
 This project is a 20-day security engineering mission to fundamentally understand web security by building and deploying a multi-layered WAF laboratory. The mission transitions from using commercial appliances (FortiWeb) to engineering a custom, high-performance WAF from scratch.
 
+## Explore the dashboard locally
+
+Use Python 3.11 or 3.12 and an activated virtual environment. Run the following from the repository root.
+
+```sh
+python -m pip install -r custom-waf/requirements.txt
+python -m uvicorn preview:create_app --factory --app-dir custom-waf/app --host 127.0.0.1 --port 8322
+```
+
+Open the [read-only dashboard](http://127.0.0.1:8322/waf/dashboard). This launches only the dashboard and metrics routes. It reads the bundled log and rule definitions locally. It does not start Docker, forward traffic, generate requests, or contact a target.
+
+* **Overview** shows up to 50 recent blocked entries from the last 256 KiB of the log. Open the [latest event](http://127.0.0.1:8322/waf/dashboard#latest) or select one of the ten most recent score bars to inspect its event. Search or filter by matched rule, then export just those results as CSV. The threshold line reflects the current configuration.
+* **Rule coverage** groups enabled rules by category. Its counts describe the rule library, independently of whether a rule has been triggered.
+* **Session metrics** shows outcomes since the current worker started. This isolated preview has zero traffic. The archived requests belong to earlier runs.
+* **Auto refresh** checks for new summaries every five seconds while the dashboard is visible. Use the pause control for a stable view. The console omits payloads, user agents and query strings and masks source addresses to network prefixes. Keep the console private because request paths and incident metadata can still be sensitive.
+
+Run the dashboard checks with `python -m pytest custom-waf/tests/test_dashboard.py -q`.
+
 ### Project Structure
 ```bash
 .
